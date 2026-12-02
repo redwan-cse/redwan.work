@@ -44,9 +44,9 @@ import { buildPublicMetadata } from '@/lib/seo/metadata';
 export const revalidate = 300;
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: `${SITE.name} — ${SITE.shortRole}`,
+  title: `${SITE.name} — Cybersecurity & Full-Stack Consultant`,
   description:
-    'Certified Ethical Hacker (C|EH, CCEP, CNSP, CAP) & Full-Stack Engineer delivering VAPT, Next.js platforms, cloud hardening, AI pipelines, and incident recovery.',
+    'Certified Ethical Hacker (C|EH, CCEP, CNSP, CAP) & Full-Stack Engineer delivering VAPT, Next.js platforms, cloud hardening, AI pipelines, and incident response.',
   path: '/',
 });
 
@@ -328,9 +328,10 @@ export default async function Home() {
                           </span>
                         </div>
                         <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full">
-                          <Link href={`/services?pillar=${pillar.key}`}>
+                          <Link href={`/services?pillar=${pillar.key}`} rel="nofollow">
                             View Packages
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            <span className="sr-only"> for {pillar.label}</span>
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
                         </Button>
                       </div>
@@ -493,7 +494,8 @@ export default async function Home() {
                         className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                       >
                         Inspect Case Study
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <span className="sr-only">: {study.title}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>
                   </InteractiveCard>

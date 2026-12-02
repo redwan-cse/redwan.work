@@ -13,11 +13,14 @@ import {
   allowsExperienceStorage,
 } from '@/components/cookie-preferences';
 import { clearBlogCache, getBlogPostsPage, getRelatedBlogPosts } from '@/lib/blogger';
-import { SERVICE_CATALOG } from '@/lib/content/site';
+import { PORTFOLIO_ITEMS, SERVICE_CATALOG } from '@/lib/content/site';
 import { getServiceSeoPlaybook } from '@/lib/seo/service-playbooks';
 import {
   buildPublicMetadata,
+  formatSeoBaseTitle,
+  resolvePortfolioSeoTitle,
   resolveVerificationToken,
+  trimMetaDescription,
 } from '@/lib/seo/metadata';
 import {
   buildBlogsArchiveJsonLd,
@@ -568,5 +571,94 @@ describe('SEO Metadata, Sitemap Stability, Robots & Verified Identity Contracts'
         `/services/${coreSlug}`
       );
     }
+  });
+
+  it('[SEO-V8] keeps all service & portfolio SERP titles concise (<=60c), unique, trims descriptions cleanly, and guards parameterized filter/prefill links with nofollow', async () => {
+    const suffix = ` — ${SITE.name}`;
+
+    // Title & description helpers trim on word boundaries without mid-word truncation
+    const longRaw =
+      'Extremely Long Penetration Testing & Web Application Security Assessment Architecture Overview';
+    const trimmedBase = formatSeoBaseTitle(longRaw, 60);
+    expect((trimmedBase + suffix).length).toBeLessThanOrEqual(60);
+    expect(trimmedBase).not.toMatch(/[\s\-–—:|,/(&]$/);
+
+    const longDesc =
+      'This is a deliberately long meta description explaining authorized web application security testing, vulnerability assessment, manual exploitation verification, and encrypted vault delivery for modern engineering organizations.';
+    const trimmedDesc = trimMetaDescription(longDesc, 158);
+    expect(trimmedDesc.length).toBeLessThanOrEqual(158);
+    expect(trimmedDesc.endsWith('…')).toBe(true);
+
+    // Every service detail page has a unique, concise <=60c full title
+    const services = await getPublicServicesCatalog();
+    const allServices = new Map<string, (typeof SERVICE_CATALOG)[number]>();
+    for (const s of SERVICE_CATALOG) allServices.set(s.slug, s);
+    for (const s of services) allServices.set(s.slug, s);
+
+    const seenServiceTitles = new Set<string>();
+    for (const svc of allServices.values()) {
+      const playbook = getServiceSeoPlaybook(svc);
+      const fullTitle = playbook.seoTitle.includes(SITE.name)
+        ? playbook.seoTitle
+        : `${playbook.seoTitle}${suffix}`;
+      expect(fullTitle.length, `Service title length for ${svc.slug}: "${fullTitle}"`).toBeGreaterThanOrEqual(35);
+      expect(fullTitle.length, `Service title length for ${svc.slug}: "${fullTitle}"`).toBeLessThanOrEqual(60);
+      expect(seenServiceTitles.has(fullTitle), `Duplicate service title: "${fullTitle}"`).toBe(false);
+      seenServiceTitles.add(fullTitle);
+    }
+
+    // Every portfolio detail page has a unique, concise <=60c full title and <=158c trimmed description
+    const portfolio = await getPublicPortfolioItems();
+    const allStudies = new Map<string, { slug: string; title: string; summary: string }>();
+    for (const item of PORTFOLIO_ITEMS) {
+      allStudies.set(item.id, { slug: item.id, title: item.title, summary: item.summary });
+    }
+    for (const item of portfolio) {
+      allStudies.set(item.slug, { slug: item.slug, title: item.title, summary: item.summary });
+    }
+
+    const seenPortfolioTitles = new Set<string>();
+    for (const study of allStudies.values()) {
+      const baseTitle = resolvePortfolioSeoTitle(study.slug, study.title);
+      const fullTitle = baseTitle.includes(SITE.name) ? baseTitle : `${baseTitle}${suffix}`;
+      expect(fullTitle.length, `Portfolio title length for ${study.slug}: "${fullTitle}"`).toBeGreaterThanOrEqual(35);
+      expect(fullTitle.length, `Portfolio title length for ${study.slug}: "${fullTitle}"`).toBeLessThanOrEqual(60);
+      expect(seenPortfolioTitles.has(fullTitle), `Duplicate portfolio title: "${fullTitle}"`).toBe(false);
+      seenPortfolioTitles.add(fullTitle);
+
+      const desc = trimMetaDescription(study.summary, 158);
+      expect(desc.length, `Portfolio description length for ${study.slug}`).toBeLessThanOrEqual(158);
+      expect(desc.length, `Portfolio description length for ${study.slug}`).toBeGreaterThanOrEqual(50);
+    }
+
+    // Parameterized filter/prefill public links (/services?pillar=, /contact?service=) carry rel="nofollow"
+    const root = process.cwd();
+    const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
+    const paramLinkFiles = [
+      'app/page.tsx',
+      'app/services/[slug]/page.tsx',
+      'app/portfolio/[slug]/page.tsx',
+      'components/services-showcase.tsx',
+      'components/portfolio-showcase.tsx',
+    ];
+    const linkRegex = /<Link\b[\s\S]*?>/g;
+    const missingNofollow: string[] = [];
+
+    for (const rel of paramLinkFiles) {
+      const src = read(rel);
+      const links = src.match(linkRegex) ?? [];
+      for (const tag of links) {
+        const targetsParamRoute =
+          /href=(?:["']\/(?:services\?pillar=|contact\?service=)|\{`\/(?:services\?pillar=|contact\?service=))/.test(
+            tag
+          );
+        if (!targetsParamRoute) continue;
+        if (!/rel=["'][^"']*nofollow/.test(tag)) {
+          missingNofollow.push(`${rel}: ${tag.replace(/\s+/g, ' ')}`);
+        }
+      }
+    }
+
+    expect(missingNofollow).toEqual([]);
   });
 });

@@ -15,7 +15,12 @@ import {
   getBlogPostsPage,
   stripHtmlToPlainText,
 } from '@/lib/blogger';
-import { buildPublicMetadata, serializeJsonLd } from '@/lib/seo/metadata';
+import {
+  buildPublicMetadata,
+  serializeJsonLd,
+  trimMetaDescription,
+} from '@/lib/seo/metadata';
+import { SITE } from '@/lib/content/site';
 import {
   buildBlogsArchiveJsonLd,
   buildBreadcrumbJsonLd,
@@ -32,12 +37,12 @@ export async function generateMetadata({
   const isPositiveInt = Number.isSafeInteger(parsedPage) && parsedPage > 0;
 
   const targetPage = isPositiveInt ? parsedPage : 1;
-  const { totalItems } = await getBlogPostsPage(
+  const { posts: pagePosts, totalItems } = await getBlogPostsPage(
     targetPage,
     BLOG_GRID_PER_PAGE,
     BLOG_FIRST_PAGE_COUNT
   );
-  const { totalPages } = getBlogPaginationMeta(totalItems, targetPage);
+  const { totalPages, startIndex } = getBlogPaginationMeta(totalItems, targetPage);
 
   const isInvalidOrOutOfRange =
     rawPage !== undefined && (!isPositiveInt || parsedPage > totalPages);
@@ -49,13 +54,39 @@ export async function generateMetadata({
   const canonicalPath = parsedPage > 1 ? `/blogs?page=${parsedPage}` : '/blogs';
   const title =
     parsedPage > 1
-      ? `Security & Engineering Blog (Page ${parsedPage})`
+      ? `Security & Engineering Blog — Page ${parsedPage}`
       : 'Security & Engineering Blog';
+
+  let description =
+    'Cybersecurity research, penetration testing writeups, Wazuh SIEM guides, and full-stack engineering articles by Md. Redwan Ahmed.';
+
+  if (parsedPage > 1) {
+    const rangeStart = startIndex + 1;
+    const rangeEnd = startIndex + pagePosts.length;
+    const topTopics = Array.from(
+      new Set(
+        pagePosts
+          .flatMap((post) => post.labels ?? [])
+          .map((label) => label.trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 3);
+    const topicPhrase =
+      topTopics.length > 0
+        ? `covering ${topTopics.join(', ')}`
+        : pagePosts[0]?.title
+          ? `featuring ${pagePosts[0].title}`
+          : 'covering cybersecurity and engineering topics';
+    const rangeText = pagePosts.length > 0 ? ` (articles ${rangeStart}–${rangeEnd})` : '';
+    description = trimMetaDescription(
+      `Page ${parsedPage} of ${totalPages}${rangeText} of the technical blog ${topicPhrase} by ${SITE.name}.`,
+      158
+    );
+  }
 
   return buildPublicMetadata({
     title,
-    description:
-      'Cybersecurity research, offensive security writeups, Wazuh SIEM guides, and full-stack engineering articles by Md. Redwan Ahmed.',
+    description,
     path: canonicalPath,
   });
 }

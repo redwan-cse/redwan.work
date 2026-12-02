@@ -233,8 +233,12 @@ export function ServicesShowcase({
                       </Link>
                     </Button>
                     <Button asChild variant="outline" size="sm" className="rounded-full">
-                      <Link href={`/contact?service=${service.slug}&tier=custom`}>
+                      <Link
+                        href={`/contact?service=${service.slug}&tier=custom`}
+                        rel="nofollow"
+                      >
                         Ask a Question
+                        <span className="sr-only"> about {service.title}</span>
                       </Link>
                     </Button>
                   </div>

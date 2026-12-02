@@ -19,9 +19,9 @@ import {
 export const revalidate = 300;
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: 'Cybersecurity, Full-Stack & Cloud Services',
+  title: 'Cybersecurity, VAPT & Full-Stack Services',
   description:
-    'Order Penetration Testing (VAPT), Full-Stack Web & Portal Engineering, Cloud/Linux Hardening, AI/ML Pipelines, and Emergency Incident Recovery.',
+    'Order Penetration Testing (VAPT), Web App Security Testing, Full-Stack Web Engineering, Cloud/Linux Hardening, AI/ML Pipelines, and Incident Response.',
   path: '/services',
 });
 

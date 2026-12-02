@@ -1,4 +1,5 @@
 import type { ServiceCatalogItem, ServicePillarKey } from '@/lib/content/site';
+import { formatSeoBaseTitle } from '@/lib/seo/metadata';
 import type { FaqEntry } from '@/lib/seo/structured-data';
 
 export interface ServiceWorkflowStep {
@@ -9,6 +10,7 @@ export interface ServiceWorkflowStep {
 
 export interface ServiceSeoPlaybook {
   slug: string;
+  seoTitle: string;
   executiveOverview: string;
   idealFor: readonly string[];
   workflowSteps: readonly ServiceWorkflowStep[];
@@ -20,8 +22,9 @@ export interface ServiceSeoPlaybook {
 const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
   'vapt-penetration-testing': {
     slug: 'vapt-penetration-testing',
+    seoTitle: 'Penetration Testing & Web App VAPT',
     executiveOverview:
-      'Every engagement is led directly by Md. Redwan Ahmed (EC-Council Certified Ethical Hacker #ECC8126370954, Founder & CEO of Fast Cyber Defense). Rather than handing over an unverified scanner export, testing combines targeted Burp Suite Pro interception, Kali Linux reconnaissance, manual authentication and business-logic abuse checks, and reproducible Proof-of-Concept validation so engineering teams can patch real exploit paths quickly.',
+      'Every authorized vulnerability assessment, web application security test, and manual penetration (intrusion) test is led directly by Md. Redwan Ahmed (EC-Council Certified Ethical Hacker #ECC8126370954, Founder & CEO of Fast Cyber Defense). Rather than handing over an unverified scanner export, testing combines targeted Burp Suite Pro interception, Kali Linux reconnaissance, manual authentication and business-logic abuse checks, and reproducible Proof-of-Concept validation so engineering teams can patch real exploit paths quickly.',
     idealFor: [
       'SaaS, FinTech, and B2B platforms preparing for production launches, enterprise procurement questionnaires, or annual security assessments.',
       'Engineering teams exposing multi-tenant REST or GraphQL APIs that need rigorous IDOR, privilege escalation, and token lifecycle validation.',
@@ -104,6 +107,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'osint-threat-investigation': {
     slug: 'osint-threat-investigation',
+    seoTitle: 'OSINT & Digital Fraud Investigation',
     executiveOverview:
       'Open-source intelligence and digital fraud investigations follow strict passive collection discipline and structured evidentiary documentation. By correlating DNS history, WHOIS/registrar footprints, certificate transparency logs, exposed infrastructure, and public digital trails, this service maps threat actors and corporate exposure cleanly without crossing legal boundaries.',
     idealFor: [
@@ -188,6 +192,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'siem-security-monitoring': {
     slug: 'siem-security-monitoring',
+    seoTitle: 'Wazuh SIEM & Security Monitoring',
     executiveOverview:
       'Deploying Wazuh SIEM/XDR effectively requires far more than running a default installer. This engagement delivers a hardened manager, OpenSearch indexer, and dashboard architecture paired with clean Linux Auditd and Windows Sysmon telemetry, noise-reduced custom detection rules mapped to MITRE ATT&CK, File Integrity Monitoring (FIM), and high-signal alerting you own end to end.',
     idealFor: [
@@ -272,6 +277,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'fullstack-web-development': {
     slug: 'fullstack-web-development',
+    seoTitle: 'Full-Stack Web & Portal Development',
     executiveOverview:
       'Modern web platforms fail most often at the intersection of authorization, data integrity, and operational performance. Every application is engineered with Next.js App Router, strict TypeScript, PostgreSQL/Supabase Row-Level Security (RLS), and security-by-design controls — drawing directly from production architecture patterns like the redwan.work CRM and encrypted vault platform.',
     idealFor: [
@@ -356,6 +362,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'api-backend-engineering': {
     slug: 'api-backend-engineering',
+    seoTitle: 'API Engineering & Backend Fixes',
     executiveOverview:
       'Broken webhooks, fragile authentication flows, slow SQL queries, and tangled backend integrations quietly stall product velocity and create security vulnerabilities. This service delivers targeted root-cause debugging, hardened REST/webhook API engineering, and clean refactoring across Node.js/TypeScript, Python, PostgreSQL, and third-party payment or storage pipelines.',
     idealFor: [
@@ -440,6 +447,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'cloud-linux-devops': {
     slug: 'cloud-linux-devops',
+    seoTitle: 'Cloud, Linux & DevSecOps Hardening',
     executiveOverview:
       'Production uptime and infrastructure security start at the operating system and deployment pipeline. Drawing on hands-on Ubuntu/CentOS Linux server administration, Nginx reverse-proxy engineering, Docker containerization, Cloudflare edge hardening, and GitHub Actions CI/CD, this service turns fragile manual servers into repeatable, hardened production environments.',
     idealFor: [
@@ -526,6 +534,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'ai-ml-automation': {
     slug: 'ai-ml-automation',
+    seoTitle: 'Applied Machine Learning & AI Automation',
     executiveOverview:
       'Grounded in peer-reviewed Q1 Scopus machine learning research (International Journal of Cognitive Computing in Engineering, Elsevier) and IEEE CS BDC Symposium work, this service focuses on practical, measurable Python ML pipelines and production AI automations — from phishing and anomaly classification models to structured LLM workflow integrations with clear evaluation metrics.',
     idealFor: [
@@ -610,8 +619,9 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'executive-tech-support-recovery': {
     slug: 'executive-tech-support-recovery',
+    seoTitle: 'Incident Response & Tech Recovery',
     executiveOverview:
-      'When a business domain, cloud workspace, Linux server, or executive account is compromised — or critical DNS, email deliverability, or operational systems break under time pressure — calm, forensic execution matters. This service provides rapid hands-on containment, authorized account and cloud file recovery, malware eradication, and post-incident hardening to stop repeat compromise.',
+      'When a business domain, cloud workspace, Linux server, or executive system faces a security incident — or critical DNS, email deliverability, or operational infrastructure breaks under time pressure — disciplined cybersecurity incident response matters. This service provides hands-on triage, containment, forensic malware and persistence removal, authorized cloud file restoration, and post-incident hardening to stop repeat compromise.',
     idealFor: [
       'Founders, agencies, and executives responding to compromised Google Workspace, Microsoft 365, business email, social, or cloud accounts.',
       'Site owners facing hacked WordPress/Linux servers, malicious backdoors, unauthorized redirects, or blacklisted domains needing forensic cleanup and lockdown.',
@@ -694,6 +704,7 @@ const SERVICE_SEO_PLAYBOOKS: Record<string, ServiceSeoPlaybook> = {
 
   'monthly-security-and-engineering-retainer': {
     slug: 'monthly-security-and-engineering-retainer',
+    seoTitle: 'Monthly Security & Dev Retainer',
     executiveOverview:
       'Rather than scrambling to hire different contractors every time a vulnerability alert fires, a server needs patching, or a high-priority feature ships, a dedicated monthly retainer gives your organization continuous access to one accountable Security Advisor and Full-Stack/Cloud Architect across all five engineering pillars.',
     idealFor: [
@@ -795,6 +806,7 @@ export function getServiceSeoPlaybook(
 
   return {
     slug: service.slug,
+    seoTitle: formatSeoBaseTitle(service.title, 60),
     executiveOverview: `${service.title} is delivered directly by Md. Redwan Ahmed under the ${service.pillarLabel} practice. Every engagement follows a transparent milestone workflow with clear technical scope, security-first execution, and direct communication inside the private Client Portal.`,
     idealFor: [
       `Organizations seeking senior hands-on execution in ${service.pillarLabel} without agency handoffs.`,

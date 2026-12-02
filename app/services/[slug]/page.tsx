@@ -17,7 +17,11 @@ import { getRelatedBlogPosts, stripHtmlToPlainText } from '@/lib/blogger';
 import { getPublicPortfolioItems, getPublicServicesCatalog } from '@/lib/cms/queries';
 import { SERVICE_CATALOG, SERVICE_PILLARS, SITE } from '@/lib/content/site';
 import { trySanitizeHttpUrl } from '@/lib/security/safe-redirect';
-import { buildPublicMetadata, serializeJsonLd } from '@/lib/seo/metadata';
+import {
+  buildPublicMetadata,
+  serializeJsonLd,
+  trimMetaDescription,
+} from '@/lib/seo/metadata';
 import { getServiceSeoPlaybook } from '@/lib/seo/service-playbooks';
 import {
   buildBreadcrumbJsonLd,
@@ -55,12 +59,12 @@ export async function generateMetadata({
     notFound();
   }
   const startUsd = Math.round(service.startingPriceCents / 100).toLocaleString('en-US');
+  const playbook = getServiceSeoPlaybook(service);
   const rawDescription = `${service.tagline}. Fixed-scope packages from $${startUsd} USD (${service.deliveryDaysMin}–${service.deliveryDaysMax}d delivery) by ${SITE.name}.`;
-  const description =
-    rawDescription.length > 160 ? `${rawDescription.slice(0, 157).trimEnd()}...` : rawDescription;
+  const description = trimMetaDescription(rawDescription, 158);
 
   return buildPublicMetadata({
-    title: service.title,
+    title: playbook.seoTitle,
     description,
     path: `/services/${service.slug}`,
     image: {
@@ -164,7 +168,9 @@ export default async function ServiceDetailPage({
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline" className="rounded-full">
-              <Link href={`/contact?service=${service.slug}`}>Request Custom Quote</Link>
+              <Link href={`/contact?service=${service.slug}`} rel="nofollow">
+                Request Custom Quote
+              </Link>
             </Button>
           </div>
         </div>
@@ -368,7 +374,9 @@ export default async function ServiceDetailPage({
                       href={`/portfolio/${study.slug}`}
                       className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                     >
-                      Read Case Study <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      Read Case Study
+                      <span className="sr-only">: {study.title}</span>{' '}
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </CardContent>
                 </Card>
@@ -424,7 +432,8 @@ export default async function ServiceDetailPage({
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                       >
-                        Read on blogs.redwan.work{' '}
+                        Read on blogs.redwan.work
+                        <span className="sr-only">: {post.title}</span>{' '}
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                     </CardContent>
@@ -488,7 +497,9 @@ export default async function ServiceDetailPage({
                       href={`/services/${sibling.slug}`}
                       className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                     >
-                      Explore Package Details <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                      Explore Package Details
+                      <span className="sr-only"> for {sibling.title}</span>{' '}
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </Link>
                   </CardContent>
                 </Card>

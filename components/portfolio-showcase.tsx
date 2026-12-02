@@ -175,6 +175,7 @@ export function PortfolioShowcase({
                       href={`/portfolio/${'slug' in study && typeof study.slug === 'string' ? study.slug : study.id}`}
                     >
                       Read Case Study
+                      <span className="sr-only">: {study.title}</span>
                     </Link>
                   </Button>
                   <Button
@@ -301,9 +302,12 @@ export function PortfolioShowcase({
                   );
                 })()}
                 <Button asChild size="sm" className="gap-1.5 rounded-full">
-                  <Link href={`/contact?service=${activeStudy.relatedServiceSlug}`}>
+                  <Link
+                    href={`/contact?service=${activeStudy.relatedServiceSlug}`}
+                    rel="nofollow"
+                  >
                     Start a Similar Engagement
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </Button>
               </div>

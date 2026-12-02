@@ -28,9 +28,9 @@ import { buildBreadcrumbJsonLd, buildContactPageJsonLd } from '@/lib/seo/structu
 export const revalidate = 300;
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: 'Contact & Project Inquiry',
+  title: 'Contact & Security Project Inquiry',
   description:
-    'Request an offensive security penetration test, full-stack engineering proposal, cloud/Linux hardening, or emergency incident recovery.',
+    'Request an offensive security penetration test, full-stack engineering proposal, cloud/Linux hardening, or cybersecurity incident response.',
   path: '/contact',
 });
 

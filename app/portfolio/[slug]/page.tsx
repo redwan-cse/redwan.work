@@ -1,10 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CheckCircle2, ExternalLink } from 'lucide-react';
-import { getPublicPortfolioItems } from '@/lib/cms/queries';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  ShieldCheck,
+  Workflow,
+} from 'lucide-react';
+import { getRelatedBlogPosts, stripHtmlToPlainText } from '@/lib/blogger';
+import { getPublicPortfolioItems, getPublicServicesCatalog } from '@/lib/cms/queries';
 import { PORTFOLIO_ITEMS, SERVICE_PILLARS, SITE } from '@/lib/content/site';
-import { buildPublicMetadata, serializeJsonLd } from '@/lib/seo/metadata';
+import {
+  buildPublicMetadata,
+  resolvePortfolioSeoTitle,
+  serializeJsonLd,
+  trimMetaDescription,
+} from '@/lib/seo/metadata';
+import { getServiceSeoPlaybook } from '@/lib/seo/service-playbooks';
 import { buildBreadcrumbJsonLd, buildCaseStudyJsonLd } from '@/lib/seo/structured-data';
 import { trySanitizeHttpUrl } from '@/lib/security/safe-redirect';
 import { Badge } from '@/components/ui/badge';
@@ -37,8 +52,8 @@ export async function generateMetadata({
     notFound();
   }
   return buildPublicMetadata({
-    title: `${study.code}: ${study.title}`,
-    description: study.summary,
+    title: resolvePortfolioSeoTitle(study.slug, study.title),
+    description: trimMetaDescription(study.summary, 158),
     path: `/portfolio/${study.slug}`,
     image: {
       url: `/portfolio/${study.slug}/opengraph-image`,
@@ -55,10 +70,20 @@ export default async function PortfolioCaseStudyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const items = await getPublicPortfolioItems();
+  const [items, services] = await Promise.all([
+    getPublicPortfolioItems(),
+    getPublicServicesCatalog(),
+  ]);
   const studyIndex = items.findIndex((i) => i.slug === slug);
   const study = studyIndex >= 0 ? items[studyIndex] : undefined;
   if (!study) notFound();
+
+  const relatedService = services.find((svc) => svc.slug === study.relatedServiceSlug);
+  const servicePlaybook = relatedService ? getServiceSeoPlaybook(relatedService) : null;
+  const relatedPosts = await getRelatedBlogPosts(
+    [...study.stack, ...(servicePlaybook?.blogKeywords ?? [])],
+    3
+  );
 
   const rotatedSiblings = [
     ...items.slice(studyIndex + 1),
@@ -94,7 +119,7 @@ export default async function PortfolioCaseStudyPage({
           href="/portfolio"
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           All Case Studies
         </Link>
 
@@ -125,7 +150,9 @@ export default async function PortfolioCaseStudyPage({
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <Button asChild size="sm" className="gap-1.5 rounded-full">
             <Link href={`/services/${study.relatedServiceSlug}`}>
-              View Related Service Package <ArrowRight className="h-3.5 w-3.5" />
+              View Related Service Package
+              {relatedService ? <span className="sr-only">: {relatedService.title}</span> : null}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </Button>
           {(() => {
@@ -134,7 +161,9 @@ export default async function PortfolioCaseStudyPage({
             return (
               <Button asChild size="sm" variant="outline" className="gap-1.5 rounded-full">
                 <a href={safeExternalUrl} target="_blank" rel="noopener noreferrer">
-                  Reference / Source <ExternalLink className="h-3.5 w-3.5" />
+                  Reference / Source
+                  <span className="sr-only"> for {study.title}</span>
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               </Button>
             );
@@ -175,7 +204,10 @@ export default async function PortfolioCaseStudyPage({
             <ul className="space-y-2">
               {study.outcomes.map((outcome) => (
                 <li key={outcome} className="flex items-start gap-2">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                   <span>{outcome}</span>
                 </li>
               ))}
@@ -196,9 +228,135 @@ export default async function PortfolioCaseStudyPage({
         </Card>
       </div>
 
+      {/* Linked Service Delivery Workflow & Security Governance */}
+      {relatedService && servicePlaybook && (
+        <section
+          aria-labelledby="engagement-governance-heading"
+          className="mt-12 space-y-6 border-t border-border/70 pt-10"
+        >
+          <div className="space-y-2">
+            <Badge variant="outline" className="gap-1.5 font-mono text-xs text-primary">
+              <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
+              DELIVERY METHODOLOGY &amp; GOVERNANCE
+            </Badge>
+            <h2 id="engagement-governance-heading" className="text-2xl font-bold tracking-tight">
+              How Similar {relatedService.title} Engagements Are Delivered
+            </h2>
+            <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+              {servicePlaybook.executiveOverview}
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {servicePlaybook.workflowSteps.map((step) => (
+              <Card key={step.phase} className="border-border/80 bg-card/85">
+                <CardHeader className="pb-2">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
+                    {step.phase}
+                  </span>
+                  <CardTitle as="h3" className="text-base leading-snug">
+                    {step.title}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs leading-relaxed text-muted-foreground">
+                  {step.detail}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="border-border/80 bg-card/80">
+            <CardHeader className="pb-3">
+              <CardTitle as="h3" className="flex items-center gap-2 text-base">
+                <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+                Scope Authorization, Confidentiality &amp; Deliverable Standards
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="grid gap-2.5 text-xs leading-relaxed text-muted-foreground sm:grid-cols-2">
+                {servicePlaybook.governanceStandards.map((standard) => (
+                  <li key={standard} className="flex items-start gap-2">
+                    <CheckCircle2
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>{standard}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
+      {/* Related Technical Articles from blogs.redwan.work */}
+      {relatedPosts.length > 0 && (
+        <section
+          aria-labelledby="portfolio-articles-heading"
+          className="mt-12 space-y-4 border-t border-border/70 pt-10"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1">
+              <Badge variant="outline" className="gap-1.5 font-mono text-xs text-primary">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                TECHNICAL READING
+              </Badge>
+              <h2 id="portfolio-articles-heading" className="text-2xl font-bold tracking-tight">
+                Related Technical Articles
+              </h2>
+            </div>
+            <Link
+              href="/blogs"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            >
+              Browse All Articles <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {relatedPosts.map((post) => {
+              const safePostUrl = trySanitizeHttpUrl(post.url);
+              if (!safePostUrl) return null;
+              const excerpt = stripHtmlToPlainText(post.content).slice(0, 150);
+              return (
+                <Card key={post.id} className="flex flex-col justify-between border-border/80">
+                  <CardHeader className="pb-2">
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      {post.published.slice(0, 10)}
+                    </span>
+                    <CardTitle as="h3" className="line-clamp-2 text-base leading-snug">
+                      {post.title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 text-xs">
+                    {excerpt && (
+                      <p className="line-clamp-3 leading-relaxed text-muted-foreground">
+                        {excerpt}...
+                      </p>
+                    )}
+                    <a
+                      href={safePostUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+                    >
+                      Read on blogs.redwan.work
+                      <span className="sr-only">: {post.title}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Sibling Case Studies & Conversion CTA */}
       {relatedStudies.length > 0 && (
-        <section aria-labelledby="more-case-studies-heading" className="mt-12 space-y-4">
+        <section
+          aria-labelledby="more-case-studies-heading"
+          className="mt-12 space-y-4 border-t border-border/70 pt-10"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 id="more-case-studies-heading" className="text-2xl font-bold tracking-tight">
               More Case Studies
@@ -227,7 +385,9 @@ export default async function PortfolioCaseStudyPage({
                     href={`/portfolio/${sibling.slug}`}
                     className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                   >
-                    Read Case Study <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    Read Case Study
+                    <span className="sr-only">: {sibling.title}</span>
+                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
                   </Link>
                 </CardContent>
               </Card>
@@ -248,11 +408,18 @@ export default async function PortfolioCaseStudyPage({
         <div className="flex flex-wrap gap-2.5">
           <Button asChild size="sm" className="gap-1.5 rounded-full">
             <Link href={`/services/${study.relatedServiceSlug}`}>
-              Explore Service <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              Explore Service
+              {relatedService ? <span className="sr-only">: {relatedService.title}</span> : null}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </Button>
           <Button asChild size="sm" variant="outline" className="rounded-full">
-            <Link href={`/contact?service=${study.relatedServiceSlug}`}>Request Proposal</Link>
+            <Link href={`/contact?service=${study.relatedServiceSlug}`} rel="nofollow">
+              Request Proposal
+              {relatedService ? (
+                <span className="sr-only"> for {relatedService.title}</span>
+              ) : null}
+            </Link>
           </Button>
         </div>
       </div>

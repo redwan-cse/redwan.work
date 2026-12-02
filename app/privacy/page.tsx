@@ -23,9 +23,9 @@ import { buildPublicMetadata, serializeJsonLd } from '@/lib/seo/metadata';
 import { buildBreadcrumbJsonLd } from '@/lib/seo/structured-data';
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: 'Data & Privacy Policy',
+  title: 'Privacy Policy & Data Protection',
   description:
-    'How your data is collected, used, and protected when you contact Md. Redwan Ahmed or use the Client Portal.',
+    'How your data is collected, used, and protected when you contact Md. Redwan Ahmed or use the Client Portal on redwan.work.',
   path: '/privacy',
 });
 

@@ -556,4 +556,93 @@ test.describe('Search Engine Optimization, Canonical Pagination, Private Noindex
       .count();
     expect(siblingStudyLinks).toBeGreaterThanOrEqual(2);
   });
+
+  test('[UBERSUGGEST-SEO-V8] emits unique blog pagination descriptions, concise <=60c titles, enriched case-study depth, and nofollow on parameterized filter/prefill links', async ({
+    page,
+  }) => {
+    // 1. /blogs and /blogs?page=2 emit distinct meta descriptions (eliminating pagination duplicates)
+    await page.goto('/blogs', { waitUntil: 'domcontentloaded' });
+    const blogsPage1Desc = (
+      await page.locator('meta[name="description"]').getAttribute('content')
+    )?.trim();
+    await page.goto('/blogs?page=2', { waitUntil: 'domcontentloaded' });
+    const blogsPage2Desc = (
+      await page.locator('meta[name="description"]').getAttribute('content')
+    )?.trim();
+    expect(blogsPage1Desc).toBeTruthy();
+    expect(blogsPage2Desc).toBeTruthy();
+    expect(blogsPage2Desc).not.toBe(blogsPage1Desc);
+    expect(blogsPage2Desc).toContain('Page 2 of 2');
+    expect(blogsPage2Desc!.length).toBeLessThanOrEqual(160);
+
+    // 2. All core public routes + representative service & portfolio detail pages stay within 35..60 chars title length
+    const titleAuditRoutes = [
+      ...PUBLIC_INDEXABLE_ROUTES.map((r) => r.path),
+      '/services/vapt-penetration-testing',
+      '/services/siem-security-monitoring',
+      '/services/executive-tech-support-recovery',
+      '/portfolio/vapt-fintech-api',
+      '/portfolio/enterprise-client-crm-portal',
+      '/portfolio/opsec-fingerprint-proxy-engineering',
+    ];
+    for (const routePath of titleAuditRoutes) {
+      const res = await page.goto(routePath, { waitUntil: 'domcontentloaded' });
+      expect(res?.status(), `HTTP 200 on ${routePath}`).toBe(200);
+      const title = (await page.title()).trim();
+      expect(
+        title.length,
+        `Title too short on ${routePath}: "${title}" (${title.length}c)`
+      ).toBeGreaterThanOrEqual(35);
+      expect(
+        title.length,
+        `Title too long on ${routePath}: "${title}" (${title.length}c)`
+      ).toBeLessThanOrEqual(60);
+      const desc = (await page.locator('meta[name="description"]').getAttribute('content')) ?? '';
+      expect(
+        desc.length,
+        `Description too long on ${routePath} (${desc.length}c)`
+      ).toBeLessThanOrEqual(160);
+    }
+
+    // 3. Portfolio case-study detail page renders substantial delivery methodology, related articles, and nofollow contact prefill link
+    await page.goto('/portfolio/vapt-fintech-api', { waitUntil: 'domcontentloaded' });
+    await expect(
+      page.locator('section[aria-labelledby="engagement-governance-heading"]')
+    ).toBeVisible();
+    await expect(
+      page.locator('section[aria-labelledby="portfolio-articles-heading"]')
+    ).toBeVisible();
+    const mainWords = ((await page.locator('main').textContent()) ?? '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    expect(mainWords, 'Case study main text word count').toBeGreaterThanOrEqual(300);
+
+    const portfolioContactLinks = page.locator('a[href^="/contact?service="]');
+    const portfolioContactCount = await portfolioContactLinks.count();
+    expect(portfolioContactCount).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < portfolioContactCount; i++) {
+      const rel = (await portfolioContactLinks.nth(i).getAttribute('rel')) ?? '';
+      expect(rel).toContain('nofollow');
+    }
+
+    // 4. Parameterized /services?pillar=... and /contact?service=... links carry rel="nofollow"
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const pillarLinks = page.locator('a[href^="/services?pillar="]');
+    const pillarCount = await pillarLinks.count();
+    expect(pillarCount).toBeGreaterThanOrEqual(5);
+    for (let i = 0; i < pillarCount; i++) {
+      const rel = (await pillarLinks.nth(i).getAttribute('rel')) ?? '';
+      expect(rel, `Pillar link #${i} missing nofollow`).toContain('nofollow');
+    }
+
+    await page.goto('/services', { waitUntil: 'domcontentloaded' });
+    const serviceContactLinks = page.locator('a[href^="/contact?service="]');
+    const serviceContactCount = await serviceContactLinks.count();
+    expect(serviceContactCount).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < serviceContactCount; i++) {
+      const rel = (await serviceContactLinks.nth(i).getAttribute('rel')) ?? '';
+      expect(rel, `Services contact prefill link #${i} missing nofollow`).toContain('nofollow');
+    }
+  });
 });
