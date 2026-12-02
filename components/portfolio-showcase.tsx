@@ -302,10 +302,7 @@ export function PortfolioShowcase({
                   );
                 })()}
                 <Button asChild size="sm" className="gap-1.5 rounded-full">
-                  <Link
-                    href={`/contact?service=${activeStudy.relatedServiceSlug}`}
-                    rel="nofollow"
-                  >
+                  <Link href={`/contact#service=${activeStudy.relatedServiceSlug}`}>
                     Start a Similar Engagement
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>

@@ -328,7 +328,7 @@ export default async function Home() {
                           </span>
                         </div>
                         <Button asChild variant="outline" size="sm" className="gap-1.5 rounded-full">
-                          <Link href={`/services?pillar=${pillar.key}`} rel="nofollow">
+                          <Link href={`/services#pillar-${pillar.key}`}>
                             View Packages
                             <span className="sr-only"> for {pillar.label}</span>
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

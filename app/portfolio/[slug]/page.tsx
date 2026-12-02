@@ -414,7 +414,7 @@ export default async function PortfolioCaseStudyPage({
             </Link>
           </Button>
           <Button asChild size="sm" variant="outline" className="rounded-full">
-            <Link href={`/contact?service=${study.relatedServiceSlug}`} rel="nofollow">
+            <Link href={`/contact#service=${study.relatedServiceSlug}`}>
               Request Proposal
               {relatedService ? (
                 <span className="sr-only"> for {relatedService.title}</span>

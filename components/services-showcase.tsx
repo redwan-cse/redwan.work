@@ -61,11 +61,25 @@ function PillarQuerySync({
   const urlPillar = searchParams?.get('pillar') as ServicePillarKey | null;
 
   useEffect(() => {
-    if (urlPillar && urlPillar in SERVICE_PILLARS) {
-      onSelect(urlPillar);
-    } else {
+    const syncFromUrl = () => {
+      if (urlPillar && urlPillar in SERVICE_PILLARS) {
+        onSelect(urlPillar);
+        return;
+      }
+      if (typeof window !== 'undefined') {
+        const hashMatch = window.location.hash.match(/^#pillar-([a-z_]+)$/);
+        const hashPillar = hashMatch?.[1] as ServicePillarKey | undefined;
+        if (hashPillar && hashPillar in SERVICE_PILLARS) {
+          onSelect(hashPillar);
+          return;
+        }
+      }
       onSelect('all');
-    }
+    };
+
+    syncFromUrl();
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => window.removeEventListener('hashchange', syncFromUrl);
   }, [urlPillar, onSelect]);
 
   return null;
@@ -149,6 +163,7 @@ export function ServicesShowcase({
           return (
             <button
               key={key}
+              id={key === 'all' ? undefined : `pillar-${key}`}
               type="button"
               aria-pressed={isActive}
               onClick={() => setSelectedPillar(key)}
@@ -233,10 +248,7 @@ export function ServicesShowcase({
                       </Link>
                     </Button>
                     <Button asChild variant="outline" size="sm" className="rounded-full">
-                      <Link
-                        href={`/contact?service=${service.slug}&tier=custom`}
-                        rel="nofollow"
-                      >
+                      <Link href={`/contact#service=${service.slug}&tier=custom`}>
                         Ask a Question
                         <span className="sr-only"> about {service.title}</span>
                       </Link>
