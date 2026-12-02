@@ -168,7 +168,7 @@ export default async function ServiceDetailPage({
               </Link>
             </Button>
             <Button asChild size="sm" variant="outline" className="rounded-full">
-              <Link href={`/contact?service=${service.slug}`} rel="nofollow">
+              <Link href={`/contact#service=${service.slug}`}>
                 Request Custom Quote
               </Link>
             </Button>

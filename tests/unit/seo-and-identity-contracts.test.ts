@@ -631,7 +631,7 @@ describe('SEO Metadata, Sitemap Stability, Robots & Verified Identity Contracts'
       expect(desc.length, `Portfolio description length for ${study.slug}`).toBeGreaterThanOrEqual(50);
     }
 
-    // Parameterized filter/prefill public links (/services?pillar=, /contact?service=) carry rel="nofollow"
+    // Public filter/prefill links use clean hash fragments (#pillar-, #service=) rather than crawl-noisy query strings (?pillar=, ?service=)
     const root = process.cwd();
     const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
     const paramLinkFiles = [
@@ -642,23 +642,22 @@ describe('SEO Metadata, Sitemap Stability, Robots & Verified Identity Contracts'
       'components/portfolio-showcase.tsx',
     ];
     const linkRegex = /<Link\b[\s\S]*?>/g;
-    const missingNofollow: string[] = [];
+    const legacyQueryLinks: string[] = [];
 
     for (const rel of paramLinkFiles) {
       const src = read(rel);
       const links = src.match(linkRegex) ?? [];
       for (const tag of links) {
-        const targetsParamRoute =
+        const targetsLegacyParamRoute =
           /href=(?:["']\/(?:services\?pillar=|contact\?service=)|\{`\/(?:services\?pillar=|contact\?service=))/.test(
             tag
           );
-        if (!targetsParamRoute) continue;
-        if (!/rel=["'][^"']*nofollow/.test(tag)) {
-          missingNofollow.push(`${rel}: ${tag.replace(/\s+/g, ' ')}`);
+        if (targetsLegacyParamRoute) {
+          legacyQueryLinks.push(`${rel}: ${tag.replace(/\s+/g, ' ')}`);
         }
       }
     }
 
-    expect(missingNofollow).toEqual([]);
+    expect(legacyQueryLinks).toEqual([]);
   });
 });

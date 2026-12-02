@@ -408,11 +408,13 @@ export default function EnhancedContactForm({
         }));
       }
 
-      // Preselect service & package tier if passed via URL query params (?service=...&tier=...)
+      // Preselect service & package tier if passed via URL hash (#service=...&tier=...) or legacy query params (?service=...&tier=...)
       if (typeof window !== 'undefined') {
         const sp = new URLSearchParams(window.location.search);
-        const slugParam = sp.get('service');
-        const tierParam = sp.get('tier');
+        const rawHash = window.location.hash.replace(/^#/, '');
+        const hp = rawHash.includes('=') ? new URLSearchParams(rawHash) : null;
+        const slugParam = sp.get('service') ?? hp?.get('service') ?? null;
+        const tierParam = sp.get('tier') ?? hp?.get('tier') ?? null;
         const matchedService = slugParam
           ? initialServices.find((s) => s.slug === slugParam)
           : undefined;

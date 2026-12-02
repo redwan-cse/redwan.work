@@ -10,7 +10,7 @@ import {
 export const revalidate = 300;
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: 'Curriculum Vitae & Credentials',
+  title: 'Resume, CV & Security Credentials',
   description:
     'Curriculum vitae and A4 printable resume for Md. Redwan Ahmed — Certified Ethical Hacker (C|EH, CCEP, CNSP, CAP), Full-Stack Engineer & Q1 Scopus Researcher.',
   path: '/resume',

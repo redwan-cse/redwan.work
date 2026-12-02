@@ -16,7 +16,7 @@ import {
 export const revalidate = 300;
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: 'Security, Full-Stack & AI Case Studies',
+  title: 'Security, Full-Stack & AI Portfolio',
   description:
     'Sanitized penetration testing assessments, full-stack platforms, Wazuh SIEM infrastructure, and Q1 Scopus AI/ML research by Md. Redwan Ahmed.',
   path: '/portfolio',

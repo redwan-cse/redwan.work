@@ -604,7 +604,7 @@ test.describe('Search Engine Optimization, Canonical Pagination, Private Noindex
       ).toBeLessThanOrEqual(160);
     }
 
-    // 3. Portfolio case-study detail page renders substantial delivery methodology, related articles, and nofollow contact prefill link
+    // 3. Portfolio case-study detail page renders substantial delivery methodology, related articles, and clean hash contact prefill link
     await page.goto('/portfolio/vapt-fintech-api', { waitUntil: 'domcontentloaded' });
     await expect(
       page.locator('section[aria-labelledby="engagement-governance-heading"]')
@@ -618,31 +618,38 @@ test.describe('Search Engine Optimization, Canonical Pagination, Private Noindex
       .filter(Boolean).length;
     expect(mainWords, 'Case study main text word count').toBeGreaterThanOrEqual(300);
 
-    const portfolioContactLinks = page.locator('a[href^="/contact?service="]');
-    const portfolioContactCount = await portfolioContactLinks.count();
-    expect(portfolioContactCount).toBeGreaterThanOrEqual(1);
-    for (let i = 0; i < portfolioContactCount; i++) {
-      const rel = (await portfolioContactLinks.nth(i).getAttribute('rel')) ?? '';
-      expect(rel).toContain('nofollow');
-    }
+    expect(await page.locator('a[href^="/contact?service="]').count()).toBe(0);
+    const portfolioHashContactLinks = page.locator('a[href^="/contact#service="]');
+    expect(await portfolioHashContactLinks.count()).toBeGreaterThanOrEqual(1);
+    expect((await portfolioHashContactLinks.first().getAttribute('rel')) ?? '').not.toContain(
+      'nofollow'
+    );
 
-    // 4. Parameterized /services?pillar=... and /contact?service=... links carry rel="nofollow"
+    // 4. Clean hash pre-selection links (/services#pillar-..., /contact#service=...) avoid crawl-blocked nofollow attributes while preserving client filter/prefill UX
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const pillarLinks = page.locator('a[href^="/services?pillar="]');
-    const pillarCount = await pillarLinks.count();
+    expect(await page.locator('a[href^="/services?pillar="]').count()).toBe(0);
+    const pillarHashLinks = page.locator('a[href^="/services#pillar-"]');
+    const pillarCount = await pillarHashLinks.count();
     expect(pillarCount).toBeGreaterThanOrEqual(5);
     for (let i = 0; i < pillarCount; i++) {
-      const rel = (await pillarLinks.nth(i).getAttribute('rel')) ?? '';
-      expect(rel, `Pillar link #${i} missing nofollow`).toContain('nofollow');
+      const rel = (await pillarHashLinks.nth(i).getAttribute('rel')) ?? '';
+      expect(rel, `Clean hash pillar link #${i} should not carry nofollow`).not.toContain(
+        'nofollow'
+      );
     }
 
-    await page.goto('/services', { waitUntil: 'domcontentloaded' });
-    const serviceContactLinks = page.locator('a[href^="/contact?service="]');
-    const serviceContactCount = await serviceContactLinks.count();
-    expect(serviceContactCount).toBeGreaterThanOrEqual(1);
-    for (let i = 0; i < serviceContactCount; i++) {
-      const rel = (await serviceContactLinks.nth(i).getAttribute('rel')) ?? '';
-      expect(rel, `Services contact prefill link #${i} missing nofollow`).toContain('nofollow');
-    }
+    await page.goto('/services#pillar-cybersecurity', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#pillar-cybersecurity')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.locator('a[href^="/contact?service="]').count()).toBe(0);
+    const serviceHashContactLinks = page.locator('a[href^="/contact#service="]');
+    expect(await serviceHashContactLinks.count()).toBeGreaterThanOrEqual(1);
+    expect((await serviceHashContactLinks.first().getAttribute('rel')) ?? '').not.toContain(
+      'nofollow'
+    );
+
+    await page.goto('/contact#service=vapt-penetration-testing&tier=custom', {
+      waitUntil: 'domcontentloaded',
+    });
+    await expect(page.locator('#serviceSelect')).toContainText(/Penetration Testing/i);
   });
 });

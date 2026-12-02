@@ -63,7 +63,7 @@ export const PORTFOLIO_SEO_TITLES: Readonly<Record<string, string>> = {
   'vapt-fintech-api': 'Web & REST API Penetration Test Case',
   'enterprise-client-crm-portal': 'Client CRM & Encrypted Vault Platform',
   'fast-cyber-defense-platform': 'Fast Cyber Defense Agency & Portal',
-  'jnuits-fullstack-platform': 'JnU IT Society Portal & Admin Suite',
+  'jnuits-fullstack-platform': 'JnUITS Full-Stack Portal & Admin Platform',
   'sdgc-michigan-web-platform': 'Saugatuck Garden Club Web Platform',
   'openseo-selfhosted-cloud-stack': 'OpenSEO Self-Hosted Search Platform',
   'cybersecurity-sigma-falco-detection': 'Sigma Rules, Falco & Browser Hardening',
