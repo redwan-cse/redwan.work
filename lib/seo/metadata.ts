@@ -14,6 +14,73 @@ export interface BuildPublicMetadataInput {
   };
 }
 
+const TITLE_BRAND_SUFFIX = ` — ${SITE.name}`;
+
+/**
+ * Format a page's base title so that the rendered `<title>` (including ` — Md. Redwan Ahmed`)
+ * remains readable and concise without mid-word truncation.
+ */
+export function formatSeoBaseTitle(rawTitle: string, maxFullLength: number = 60): string {
+  const cleaned = rawTitle.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return cleaned;
+
+  const hasBrand = cleaned.includes(SITE.name);
+  const maxBaseLength = hasBrand
+    ? maxFullLength
+    : Math.max(20, maxFullLength - TITLE_BRAND_SUFFIX.length);
+
+  if (cleaned.length <= maxBaseLength) {
+    return cleaned;
+  }
+
+  const slice = cleaned.slice(0, maxBaseLength);
+  const lastSpace = slice.lastIndexOf(' ');
+  const candidate = lastSpace >= Math.floor(maxBaseLength * 0.6) ? slice.slice(0, lastSpace) : slice;
+  return candidate.replace(/[\s\-–—:|,/(&]+$/, '').trim();
+}
+
+/**
+ * Trim a meta description cleanly on a word boundary so it stays within SERP snippet bounds.
+ */
+export function trimMetaDescription(rawDescription: string, maxLength: number = 158): string {
+  const cleaned = rawDescription.replace(/\s+/g, ' ').trim();
+  if (cleaned.length <= maxLength) {
+    return cleaned;
+  }
+
+  const budget = Math.max(40, maxLength - 1);
+  const slice = cleaned.slice(0, budget);
+  const lastSpace = slice.lastIndexOf(' ');
+  const candidate = lastSpace >= Math.floor(budget * 0.65) ? slice.slice(0, lastSpace) : slice;
+  return `${candidate.replace(/[\s\-–—:|,;]+$/, '').trim()}…`;
+}
+
+/**
+ * Concise, distinct base titles (<= 41 chars before ` — Md. Redwan Ahmed`)
+ * so every case study renders an accurate, non-truncated SERP title (<= 60 chars total).
+ */
+export const PORTFOLIO_SEO_TITLES: Readonly<Record<string, string>> = {
+  'vapt-fintech-api': 'Web & REST API Penetration Test Case',
+  'enterprise-client-crm-portal': 'Client CRM & Encrypted Vault Platform',
+  'fast-cyber-defense-platform': 'Fast Cyber Defense Agency & Portal',
+  'jnuits-fullstack-platform': 'JnU IT Society Portal & Admin Suite',
+  'sdgc-michigan-web-platform': 'Saugatuck Garden Club Web Platform',
+  'openseo-selfhosted-cloud-stack': 'OpenSEO Self-Hosted Search Platform',
+  'cybersecurity-sigma-falco-detection': 'Sigma Rules, Falco & Browser Hardening',
+  'wazuh-siem-soc': 'Wazuh SIEM SOC & Linux Fleet Hardening',
+  'osint-bec-fraud': 'OSINT & BEC Fraud Attribution Case',
+  'q1-ml-healthcare-security': 'Q1 Scopus Elsevier ML Research Pipelines',
+  'leadpilot-and-multi-cloud-bots': 'LeadPilot-OS & Multi-Cloud Bot Suite',
+  'ledger-technical-publishing-stack': 'Ledger Blog Theme & Django/Java Stack',
+  'wireguard-gateway-cloud-infra': 'WireGuard VPS Gateway & Cloud Infra',
+  'emergency-breach-recovery': 'Compromised Server & Cloud Recovery',
+  'opsec-fingerprint-proxy-engineering': 'Browser Fingerprint & SOCKS5 Routing',
+};
+
+export function resolvePortfolioSeoTitle(slug: string, title: string): string {
+  return PORTFOLIO_SEO_TITLES[slug] ?? formatSeoBaseTitle(title, 60);
+}
+
 export function buildPublicMetadata({
   title,
   description,

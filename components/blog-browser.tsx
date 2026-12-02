@@ -220,7 +220,8 @@ export function BlogBrowser({
                       rel="noopener noreferrer"
                     >
                       Read Full Article
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span className="sr-only">: {featuredItem.post.title}</span>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </Button>
                 </div>
@@ -312,7 +313,8 @@ export function BlogBrowser({
                       rel="noopener noreferrer"
                     >
                       Full Post
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <span className="sr-only">: {post.title}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </Button>
                 </div>

@@ -14,7 +14,7 @@ import { buildPublicMetadata, serializeJsonLd } from '@/lib/seo/metadata';
 import { buildBreadcrumbJsonLd } from '@/lib/seo/structured-data';
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: 'Terms of Service & Rules of Engagement (RoE)',
+  title: 'Terms of Service & Rules of Engagement',
   description:
     'Terms of Service, Penetration Testing Rules of Engagement (RoE), deliverable sign-off, and payment terms for redwan.work.',
   path: '/tos',
